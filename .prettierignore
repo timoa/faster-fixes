@@ -4,6 +4,6 @@ packages/database/generated
 examples/svelte/.svelte-kit
 # Agent skills, many installed from third-party sources and kept as published.
 .agents/skills
-# Helm templates (TIM-591/TIM-594) — Go template syntax inside YAML, not
+# Helm templates — Go template syntax inside YAML, not
 # valid Prettier input.
 deploy/chart/**

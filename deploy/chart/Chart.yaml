@@ -1,0 +1,22 @@
+apiVersion: v2
+name: faster-fixes
+description: Helm chart for self-hosting FasterFixes (client feedback app) on Kubernetes
+type: application
+# The chart's own version. ArgoCD does not read it: the Application pins
+# `targetRevision` to a git tag on this repository (v0.1.0, v0.1.1, ...), and
+# the chart version here is bumped in lockstep with that tag so `helm show
+# chart` on a checkout always matches the tag it is checked out at.
+version: 0.1.0
+# No upstream release process produces a single app version: FasterFixes is
+# an npm monorepo versioned per-package by Changesets. The deployed image tag
+# is a commit SHA (see image.tag in values.yaml), not a semver. appVersion is
+# left at the chart's own 0.1.0 as a placeholder with no independent meaning.
+appVersion: "0.1.0"
+home: https://github.com/timoa/faster-fixes
+sources:
+  - https://github.com/timoa/faster-fixes
+  - https://github.com/manucoffin/faster-fixes
+keywords:
+  - faster-fixes
+  - feedback
+  - homelab

@@ -27,6 +27,9 @@ apps/web/storage
 .agents
 .sandcastle
 .vscode
+# The Helm chart (TIM-594). The Dockerfile does `COPY . .`; without this it
+# would ship inside the runtime image for no reason.
+deploy
 _internal
 docs
 **/.DS_Store

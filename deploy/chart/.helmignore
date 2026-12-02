@@ -1,0 +1,11 @@
+# Files ignored when packaging the chart (`helm package`).
+.DS_Store
+.git/
+.gitignore
+*.tmproj
+*.swp
+*.bak
+*.tmp
+*.orig
+.idea/
+.vscode/
