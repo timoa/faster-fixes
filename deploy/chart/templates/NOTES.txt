@@ -1,0 +1,11 @@
+FasterFixes is deployed as {{ include "faster-fixes.fullname" . }} in namespace {{ .Release.Namespace }}.
+
+Service:
+  {{ include "faster-fixes.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.port }}
+
+Check the rollout:
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/name={{ include "faster-fixes.name" . }}
+  kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "faster-fixes.fullname" . }}
+
+The container entrypoint runs `prisma migrate deploy` before `next start` —
+expect that in the logs on every pod start, not just the first one.

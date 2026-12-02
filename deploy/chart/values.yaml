@@ -1,0 +1,155 @@
+# Default values for the faster-fixes chart.
+#
+# This chart installs a single Next.js app (web + widget API + MCP server +
+# background worker, all one process) with no local state: Postgres is
+# external, R2 is external, and background jobs go to an external
+# self-hosted Inngest server. The chart creates no Secret, no namespace and
+# no PVC — those are owned by OpenTofu and the cluster.
+#
+# The HomeLab environment overrides live in
+# homelab/apps/faster-fixes/values.yaml (timoa-ai/timoa.k8s), not here.
+
+replicaCount: 1
+
+nameOverride: ""
+fullnameOverride: ""
+revisionHistoryLimit: 3
+
+image:
+  repository: ghcr.io/timoa/faster-fixes
+  # A commit SHA published by the fork's `faster-fixes-image.yml` workflow.
+  # Never "latest" and never empty — the chart refuses to render with either
+  # (see the `faster-fixes.imageTag` helper). There is no ArgoCD Image
+  # Updater for this app: the tag is a SHA, not a semver to bump.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# No imagePullSecrets: ghcr.io/timoa/faster-fixes is a public package built
+# from a public fork. The image carries no secret — every credential is
+# injected at runtime from runtimeSecret below.
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  # The app never talks to the Kubernetes API.
+  automount: false
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+# The image runs as the `node` user (uid 1000, set by the upstream
+# Dockerfile's `USER node`).
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  runAsNonRoot: true
+  runAsUser: 1000
+  # Left off on purpose: Next.js writes to `.next/cache` under the app
+  # directory at runtime (incremental cache, build manifests touched by
+  # `next start`). The root filesystem stays writable rather than adding a
+  # second emptyDir just for that cache; only `/data` (STORAGE_LOCAL_PATH)
+  # gets a dedicated mount, because that path is referenced by name in the
+  # runtime Secret-independent code path.
+  # readOnlyRootFilesystem: false
+
+# The whole runtime Secret is mounted with envFrom — the chart does not
+# template any individual application variable. OpenTofu owns the Secret
+# (homelab/tofu-apps/app-faster-fixes.tf) and every key in it; naming a key
+# here would just be one more place to keep in step with that file.
+runtimeSecret:
+  enabled: false
+  name: ""
+
+# Extra raw env entries / envFrom sources, appended after the ones above.
+extraEnv: []
+extraEnvFrom: []
+
+# An initContainer that blocks the pod until PostgreSQL accepts a TCP
+# connection. Matters more here than for a stateless API: the container
+# entrypoint runs `prisma migrate deploy` before `next start`, so without
+# this the pod crash-loops on every restart until the database exists.
+waitForDependencies:
+  enabled: true
+  image: busybox:1.36
+
+database:
+  host: ""
+  port: 5432
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "2"
+    memory: 2Gi
+
+# The app exposes no health route (no /api/health in the route tree), so
+# every probe is a bare TCP check on the Next.js port. A path-based probe
+# would 404 and keep the pod out of the Service.
+startupProbe:
+  tcpSocket:
+    port: http
+  failureThreshold: 30
+  periodSeconds: 5
+readinessProbe:
+  tcpSocket:
+    port: http
+  periodSeconds: 10
+livenessProbe:
+  tcpSocket:
+    port: http
+  initialDelaySeconds: 30
+  periodSeconds: 30
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 3000
+
+# No Ingress template in this chart. The public path is the Cloudflare
+# tunnel, pointed directly at the Service DNS name by
+# homelab/apps/cloudflared/config.yaml — not a Kubernetes Ingress. A LAN
+# Ingress, if ever wanted, is a raw manifest in the Application's third
+# source (homelab/apps/faster-fixes/manifests/), the same way
+# homelab/apps/honcho/manifests/ holds the honcho Certificate: it is
+# environment-specific wiring, not something a reusable chart should render.
+
+# Disabled by default: the app serves the open internet (client-embedded
+# widget), and a default-deny policy nobody has tested is how it silently
+# stops receiving feedback. See deploy/chart/README.md before enabling.
+networkPolicy:
+  enabled: false
+  defaultDeny: false
+  # Peers allowed to reach the app on its Service port. Defaults to "from
+  # anywhere in the cluster" so enabling this alone does not immediately
+  # cut off the cloudflared tunnel route.
+  ingressFrom:
+    - {}
+  # Egress to the shared PostgreSQL (database.host/port above) is always
+  # included when this is enabled. Toggle the rest explicitly:
+  allowExternalEgress: true
+  externalEgressPorts:
+    - 443 # R2 (*.r2.cloudflarestorage.com, *.r2.dev)
+    - 587 # SMTP relay (in-v3.mailjet.com)
+  # The self-hosted Inngest server, reached over the cluster network, not
+  # the internet — set these to open the matching egress rule.
+  inngest:
+    enabled: false
+    namespace: inngest
+    port: 8288
+  dnsIpBlocks: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

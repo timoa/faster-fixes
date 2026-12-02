@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  # The name must stay `faster-fixes` in the HomeLab install: the cloudflared
+  # tunnel route (homelab/apps/cloudflared/config.yaml) addresses it by name
+  # as http://faster-fixes.faster-fixes.svc.cluster.local:3000. The chart
+  # itself does not hardcode that — it is `fullnameOverride: faster-fixes`
+  # in homelab/apps/faster-fixes/values.yaml, mirroring the honcho values.
+  name: {{ include "faster-fixes.fullname" . }}
+  labels:
+    {{- include "faster-fixes.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+      {{- if and (eq .Values.service.type "NodePort") .Values.service.nodePort }}
+      nodePort: {{ .Values.service.nodePort }}
+      {{- end }}
+  selector:
+    {{- include "faster-fixes.selectorLabels" . | nindent 4 }}
