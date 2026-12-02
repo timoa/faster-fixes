@@ -53,6 +53,10 @@ podSecurityContext:
   seccompProfile:
     type: RuntimeDefault
 
+# Applied to the app container and to the wait-db initContainer.
+# allowPrivilegeEscalation and capabilities.drop are per-container: a
+# namespace enforcing Pod Security "restricted" does not inherit them
+# from podSecurityContext above.
 securityContext:
   allowPrivilegeEscalation: false
   capabilities:

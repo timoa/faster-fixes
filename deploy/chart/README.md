@@ -63,6 +63,12 @@ blocks on a TCP connection to `database.host:database.port` first.
 `database.host` is required when this is enabled — the chart refuses to
 render otherwise.
 
+That initContainer sets `securityContext` to the same values as the app
+container. `allowPrivilegeEscalation: false` and `capabilities.drop: [ALL]`
+have to be set on every container when the namespace enforces Pod Security
+`restricted`; the pod-level `seccompProfile` and `runAsNonRoot` do not cover
+them.
+
 ## NetworkPolicy — disabled by default
 
 The app serves the open internet (a client's browser embeds the widget), so

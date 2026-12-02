@@ -70,6 +70,12 @@ An initContainer that blocks the pod until PostgreSQL accepts a TCP
 connection on database.host:database.port — the honcho.waitContainers
 pattern (homelab/apps/honcho/chart/templates/_helpers.tpl), for a single
 dependency instead of two.
+
+Pod Security "restricted" checks allowPrivilegeEscalation and
+capabilities.drop on every container, including this initContainer.
+Neither field is inherited from podSecurityContext, so wait-db has to
+set the same securityContext as the app container. Without it, admission
+rejects the pod in a namespace that enforces restricted.
 */}}
 {{- define "faster-fixes.waitContainers" -}}
 {{- if .Values.waitForDependencies.enabled }}
@@ -80,6 +86,8 @@ initContainers:
   - name: wait-db
     image: {{ .Values.waitForDependencies.image | quote }}
     imagePullPolicy: IfNotPresent
+    securityContext:
+      {{- toYaml .Values.securityContext | nindent 6 }}
     command:
       - sh
       - -ec

@@ -6,7 +6,7 @@ type: application
 # `targetRevision` to a git tag on this repository (v0.1.0, v0.1.1, ...), and
 # the chart version here is bumped in lockstep with that tag so `helm show
 # chart` on a checkout always matches the tag it is checked out at.
-version: 0.1.0
+version: 0.1.1
 # No upstream release process produces a single app version: FasterFixes is
 # an npm monorepo versioned per-package by Changesets. The deployed image tag
 # is a commit SHA (see image.tag in values.yaml), not a semver. appVersion is
