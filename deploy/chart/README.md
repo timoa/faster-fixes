@@ -18,12 +18,18 @@ in that GitOps repository.
 | The namespace      | OpenTofu creates it, so the Secret exists before the first sync (`CreateNamespace=false`) |
 | Ingress            | The public path is a Cloudflare tunnel pointed at the Service by name, not a Kubernetes Ingress. A LAN Ingress, if ever wanted, is a raw manifest alongside the Application, not a chart template. |
 
-## Image tag
+## Image pin: digest, not tag
 
-`image.tag` **must** be a pinned, immutable value — a commit SHA published
-by the fork's image-build workflow. The chart refuses to render with an
-empty tag or `latest` (`faster-fixes.imageTag` in `_helpers.tpl`): a silent
-`ImagePullBackOff` on an unpinned tag is a worse failure than a template
+`image.digest` **must** be a `sha256:<hex>` value published by the fork's
+image-build workflow, and the chart pulls by it, not by `image.tag`
+(`faster-fixes.image` in `_helpers.tpl`). The workflow has observed the
+same commit produce two different digests on separate runs (layer
+timestamps), so the tag alone cannot be trusted to name one image.
+`image.tag` is kept only as a human-readable record (a pod annotation) —
+changing it alone does nothing.
+
+The chart refuses to render without a well-formed digest: a silent
+`ImagePullBackOff` on an unpinned image is a worse failure than a template
 error at install time.
 
 ## The runtime Secret
@@ -77,14 +83,15 @@ it:
 
 ## Installing
 
-The chart alone has no runnable defaults — `image.tag`, `runtimeSecret.name`
-and `database.host` are all empty or disabled. See
+The chart alone has no runnable defaults — `image.digest`,
+`runtimeSecret.name` and `database.host` are all empty or disabled. See
 `homelab/apps/faster-fixes/values.yaml` in `timoa-ai/timoa.k8s` for the
 values the HomeLab ArgoCD Application renders this chart with.
 
 ```sh
 helm template faster-fixes . \
   --set image.tag=<fork-sha> \
+  --set image.digest=sha256:<64 hex> \
   --set runtimeSecret.enabled=true \
   --set runtimeSecret.name=faster-fixes \
   --set database.host=postgres.db.svc.cluster.local
