@@ -147,13 +147,18 @@ describe("PUT /api/v1/feedback/:id/screenshot", () => {
     expect(putObjectDouble).not.toHaveBeenCalled();
   });
 
-  // The create already spent a submit slot, so the attach does not spend another.
-  it("accepts an upload once the submit limit is spent", async () => {
+  // The attach writes an object to storage, so it spends a submit slot of its
+  // own: an unrated attach was the way to fill the bucket for free.
+  it("refuses an upload once the submit limit is spent", async () => {
     blockRateLimit();
 
     const response = await PUT(attachRequest(), routeParams);
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(429);
+    await expect(response.json()).resolves.toEqual({
+      error: "Rate limit exceeded. Try again later.",
+    });
+    expect(putObjectDouble).not.toHaveBeenCalled();
   });
 
   it("answers not found for a feedback outside the project", async () => {

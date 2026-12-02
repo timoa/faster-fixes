@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  blockRateLimit,
   createAssetDouble,
   FEEDBACK_ID,
   feedbackRow,
@@ -199,6 +200,20 @@ describe("PUT /api/v1/feedback/:id/recording", () => {
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toEqual({
       error: "Invalid reviewer token",
+    });
+    expect(putObjectDouble).not.toHaveBeenCalled();
+  });
+
+  // The attach writes an object to storage, so it spends a submit slot of its
+  // own: an unrated attach was the way to fill the bucket for free.
+  it("refuses an upload once the submit limit is spent", async () => {
+    blockRateLimit();
+
+    const response = await PUT(attachRequest(), routeParams);
+
+    expect(response.status).toBe(429);
+    await expect(response.json()).resolves.toEqual({
+      error: "Rate limit exceeded. Try again later.",
     });
     expect(putObjectDouble).not.toHaveBeenCalled();
   });

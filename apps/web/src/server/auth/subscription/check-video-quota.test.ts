@@ -176,8 +176,9 @@ describe("checkVideoQuota", () => {
     ).resolves.toEqual({ allowed: true });
   });
 
-  it("allows anything off cloud without reading the database", async () => {
+  it("allows anything off cloud on a local disk without reading the database", async () => {
     vi.stubEnv("NEXT_PUBLIC_IS_CLOUD", "false");
+    vi.stubEnv("STORAGE_PROVIDER", "local");
     const db = fakeDb({ plan: null, videos: [video(500 * MB)] });
 
     await expect(checkVideoQuota("org_1", 10 * GB, db)).resolves.toEqual({
@@ -185,5 +186,39 @@ describe("checkVideoQuota", () => {
     });
     expect(db.subscription.findFirst).not.toHaveBeenCalled();
     expect(db.video.aggregate).not.toHaveBeenCalled();
+  });
+
+  // A bucket is billed wherever it sits, so a self-hosted instance on one is
+  // metered like the cloud rather than left without a budget.
+  it("allows a self-hosted upload within the budget on a bucket provider", async () => {
+    vi.stubEnv("NEXT_PUBLIC_IS_CLOUD", "false");
+    vi.stubEnv("STORAGE_PROVIDER", "r2");
+    const db = fakeDb({ plan: null, videos: [video(10 * GB)] });
+
+    await expect(checkVideoQuota("org_1", 1 * GB, db)).resolves.toEqual({
+      allowed: true,
+    });
+  });
+
+  it("refuses a self-hosted upload over the budget on a bucket provider", async () => {
+    vi.stubEnv("NEXT_PUBLIC_IS_CLOUD", "false");
+    vi.stubEnv("STORAGE_PROVIDER", "r2");
+    const db = fakeDb({ plan: null, videos: [video(100 * GB)] });
+
+    await expect(checkVideoQuota("org_1", 1 * GB, db)).resolves.toEqual({
+      allowed: false,
+      denial: { kind: "videoStorage", used: 100 * GB, budget: 100 * GB },
+    });
+  });
+
+  it("refuses a self-hosted file above the per-file cap on a bucket provider", async () => {
+    vi.stubEnv("NEXT_PUBLIC_IS_CLOUD", "false");
+    vi.stubEnv("STORAGE_PROVIDER", "r2");
+    const db = fakeDb({ plan: null });
+
+    await expect(checkVideoQuota("org_1", 4 * GB + 1, db)).resolves.toEqual({
+      allowed: false,
+      denial: { kind: "videoFileSize", size: 4 * GB + 1, cap: 4 * GB },
+    });
   });
 });
