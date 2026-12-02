@@ -1,0 +1,136 @@
+name: FasterFixes Image
+
+# Builds this fork's own code into a container image and publishes it to
+# GHCR (ADR-007 §8). Upstream manucoffin/faster-fixes ships npm packages
+# only — no Dockerfile build and no image anywhere — so this fork is the
+# source of the image, not upstream.
+#
+# Deliberately no `pull_request` trigger: a pull request is untrusted
+# code, and building it would let anyone who can open a PR publish an
+# image the cluster deploys.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: faster-fixes-image-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: timoa/faster-fixes
+
+# Default: read-only. The build job raises `packages: write` itself.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build & push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+      short_sha: ${{ steps.sha.outputs.short_sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - id: sha
+        name: Resolve short SHA
+        run: echo "short_sha=$(git rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
+
+      - uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1 # v3.5.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@c1e51972afc2121e065aed6d45c65596fe445f3f # v5.8.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          # Immutable tag the chart pins, plus the mutable `latest`
+          # convenience tag. No `latest=auto`: the chart must never use it.
+          flavor: latest=false
+          tags: |
+            type=raw,value=${{ steps.sha.outputs.short_sha }}
+            type=raw,value=latest
+
+      - name: Build and push
+        id: push
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            BASE_URL=${{ vars.BASE_URL }}
+            NEXT_PUBLIC_IS_CLOUD=${{ vars.NEXT_PUBLIC_IS_CLOUD }}
+            NEXT_PUBLIC_FF_API_ORIGIN=${{ vars.NEXT_PUBLIC_FF_API_ORIGIN }}
+            NEXT_PUBLIC_STORAGE_BASE_URL=
+            NEXT_PUBLIC_GITHUB_APP_NAME=${{ vars.NEXT_PUBLIC_GITHUB_APP_NAME }}
+            STORAGE_BUCKET_NAME=${{ vars.STORAGE_BUCKET_NAME }}
+          # NEXT_PUBLIC_STORAGE_BASE_URL is the one ARG hardcoded instead
+          # of read from `vars.*`: it is intentionally empty (the R2
+          # bucket is private; avatars and logos go through
+          # /api/storage), and the GitHub Actions API refuses to store an
+          # empty-string repository variable ("Variable value cannot be
+          # empty."). The other five ARGs are repository variables, set
+          # with `gh variable set` on this repo (never secrets, never
+          # hardcoded).
+          #
+          # NEXT_PUBLIC_GITHUB_APP_NAME is currently a PLACEHOLDER
+          # (`faster-fixes-timoa`): the real GitHub App name is a human
+          # decision not made yet (homelab TIM-595/TIM-590). Once it is,
+          # update the repository variable and re-run this workflow — the
+          # chart then picks up the new immutable tag.
+
+      - name: Verify build args landed in the image
+        # The six build args are compile-time only (ADR-007 §8): Next.js
+        # inlines the `NEXT_PUBLIC_*` ones into the built bundle, and
+        # `BASE_URL` is read by `next build` for static generation. None
+        # become a runtime env var in the image — `docker inspect
+        # .Config.Env` would show nothing and prove nothing. Grep the
+        # built `.next` output instead, for the two values that are
+        # otherwise invisible from outside the container: the API origin
+        # and the GitHub App name.
+        env:
+          IMAGE_REF: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.push.outputs.digest }}
+          EXPECTED_ORIGIN: ${{ vars.NEXT_PUBLIC_FF_API_ORIGIN }}
+          EXPECTED_APP_NAME: ${{ vars.NEXT_PUBLIC_GITHUB_APP_NAME }}
+        run: |
+          docker pull "$IMAGE_REF"
+          docker run --rm \
+            -e EXPECTED_ORIGIN="$EXPECTED_ORIGIN" \
+            -e EXPECTED_APP_NAME="$EXPECTED_APP_NAME" \
+            --entrypoint sh "$IMAGE_REF" -c '
+              set -e
+              grep -rq "$EXPECTED_ORIGIN" /app/apps/web/.next \
+                || { echo "BASE_URL / NEXT_PUBLIC_FF_API_ORIGIN not inlined in the build"; exit 1; }
+              grep -rq "$EXPECTED_APP_NAME" /app/apps/web/.next \
+                || { echo "NEXT_PUBLIC_GITHUB_APP_NAME not inlined in the build"; exit 1; }
+              echo "build args verified in the built Next.js output"
+            '
+
+      - name: Summary
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          SHORT_SHA: ${{ steps.sha.outputs.short_sha }}
+        run: |
+          {
+            echo "### FasterFixes image"
+            echo
+            echo "- Commit: \`$SHORT_SHA\`"
+            echo "- Tag (immutable, chart pins this): \`$SHORT_SHA\`"
+            echo "- Digest: \`$DIGEST\`"
+            echo "- Image: \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@$DIGEST\`"
+          } >> "$GITHUB_STEP_SUMMARY"

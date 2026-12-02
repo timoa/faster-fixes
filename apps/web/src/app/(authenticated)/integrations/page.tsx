@@ -21,6 +21,12 @@ export default async function IntegrationsPage({
   // declined the consent screen.
   const { trello } = await searchParams;
 
+  // The App slug is a runtime value, so the App can be created or renamed
+  // without rebuilding the image. The build argument stays the fallback.
+  const runtimeSlug = process.env.GITHUB_APP_SLUG ?? "";
+  const buildSlug = process.env.NEXT_PUBLIC_GITHUB_APP_NAME ?? "";
+  const githubAppSlug = runtimeSlug === "" ? buildSlug : runtimeSlug;
+
   return (
     <DashboardPageContent breadcrumbs={[{ label: "Integrations" }]}>
       <div className="flex flex-col gap-12">
@@ -35,7 +41,7 @@ export default async function IntegrationsPage({
           cardTitle="GitHub integration"
           cardClassName="lg:max-w-lg"
         >
-          <GitHubIntegrationSection />
+          <GitHubIntegrationSection githubAppSlug={githubAppSlug} />
         </DashboardSection>
 
         <DashboardSection

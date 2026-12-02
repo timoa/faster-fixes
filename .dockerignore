@@ -36,3 +36,7 @@ docs
 Dockerfile
 .dockerignore
 docker-compose.yml
+
+# Helm chart (TIM-591/TIM-594). The Dockerfile does `COPY . .`; the chart
+# has no business inside the runtime image.
+deploy
