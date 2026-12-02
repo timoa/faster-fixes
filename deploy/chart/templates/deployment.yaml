@@ -17,10 +17,15 @@ spec:
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
-      {{- with .Values.podAnnotations }}
       annotations:
+        {{- with .Values.image.tag }}
+        # Record only — the human-readable commit SHA. The container below
+        # pulls by digest (faster-fixes.image), not by this value.
+        faster-fixes.timoa/image-tag: {{ . | quote }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- end }}
     spec:
       serviceAccountName: {{ include "faster-fixes.serviceAccountName" . }}
       {{- with .Values.imagePullSecrets }}
@@ -32,7 +37,7 @@ spec:
       {{- include "faster-fixes.waitContainers" . | nindent 6 }}
       containers:
         - name: faster-fixes
-          image: "{{ .Values.image.repository }}:{{ include "faster-fixes.imageTag" . }}"
+          image: "{{ include "faster-fixes.image" . }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           securityContext:
             {{- toYaml .Values.securityContext | nindent 12 }}

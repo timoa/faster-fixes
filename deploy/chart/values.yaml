@@ -17,11 +17,17 @@ revisionHistoryLimit: 3
 
 image:
   repository: ghcr.io/timoa/faster-fixes
-  # A commit SHA published by the fork's `faster-fixes-image.yml` workflow.
-  # Never "latest" and never empty — the chart refuses to render with either
-  # (see the `faster-fixes.imageTag` helper). There is no ArgoCD Image
-  # Updater for this app: the tag is a SHA, not a semver to bump.
+  # Record only, not used to pull: a short commit SHA, for humans reading
+  # `kubectl describe` / annotations. The image build workflow has observed
+  # the same commit produce two different digests on separate runs (layer
+  # timestamps) — the tag is not trustworthy enough to pin on its own.
   tag: ""
+  # Required, pins the image: "sha256:<64 hex>", published by the fork's
+  # `faster-fixes-image.yml` workflow. The chart refuses to render with an
+  # empty value or anything that doesn't look like a digest (see the
+  # `faster-fixes.image` helper). There is no ArgoCD Image Updater for this
+  # app: the reference is a digest, not a semver to bump.
+  digest: ""
   pullPolicy: IfNotPresent
 
 # No imagePullSecrets: ghcr.io/timoa/faster-fixes is a public package built

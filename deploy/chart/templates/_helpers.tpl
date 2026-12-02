@@ -47,17 +47,22 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
-The image tag. Refuses to render with an empty tag or "latest": the cluster
-convention is a pinned, immutable tag (a commit SHA for this app), and an
-ImagePullBackOff on an unpinned tag is a worse failure mode than a template
-error at install time.
+The image reference, pinned by digest rather than by tag: the image build
+workflow has observed the same commit produce two different digests on
+separate runs (layer timestamps), so a tag alone is not trustworthy. Refuses
+to render without a well-formed "sha256:<hex>" value — an ImagePullBackOff
+on a missing pin is a worse failure mode than a template error at install
+time.
 */}}
-{{- define "faster-fixes.imageTag" -}}
-{{- $tag := .Values.image.tag -}}
-{{- if or (not $tag) (eq $tag "latest") -}}
-{{- fail "image.tag must be set to a pinned, non-\"latest\" value (the fork-sha published by the image build workflow)" -}}
+{{- define "faster-fixes.image" -}}
+{{- $digest := .Values.image.digest -}}
+{{- if not $digest -}}
+{{- fail "image.digest is required (a sha256:<hex> digest published by the image build workflow) — the chart pins by digest, not by tag" -}}
 {{- end -}}
-{{- $tag -}}
+{{- if not (hasPrefix "sha256:" $digest) -}}
+{{- fail (printf "image.digest %q does not look like a digest (expected \"sha256:<hex>\")" $digest) -}}
+{{- end -}}
+{{- printf "%s@%s" .Values.image.repository $digest -}}
 {{- end }}
 
 {{/*
