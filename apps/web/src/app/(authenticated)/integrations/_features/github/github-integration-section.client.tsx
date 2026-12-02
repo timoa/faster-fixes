@@ -16,7 +16,13 @@ import { AlertTriangle } from "lucide-react";
 import { GitHubConnected } from "./github-connected.client";
 import { GitHubNotConnected } from "./github-not-connected.client";
 
-export function GitHubIntegrationSection() {
+type GitHubIntegrationSectionProps = {
+  githubAppSlug: string;
+};
+
+export function GitHubIntegrationSection({
+  githubAppSlug,
+}: GitHubIntegrationSectionProps) {
   const trpc = useTRPC();
   const { data: activeOrg } = useActiveOrganization();
 
@@ -43,7 +49,7 @@ export function GitHubIntegrationSection() {
         </EmptyHeader>
       </Empty>
     ),
-    Empty: <GitHubNotConnected />,
+    Empty: <GitHubNotConnected githubAppSlug={githubAppSlug} />,
     Success: ({ data: installation }) => (
       <GitHubConnected installation={installation} />
     ),

@@ -10,6 +10,7 @@
     "build": {
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": [".next/**", "!.next/cache/**", "public/recording-player/**"],
+      "passThroughEnv": ["GITHUB_APP_SLUG"],
       "env": [
         "DOMAIN_NAME",
         "DATABASE_URL",
