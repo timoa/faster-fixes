@@ -1,3 +1,4 @@
+import { getStorageProvider } from "@/server/storage/config";
 import { isCloud } from "@/utils/environment/env";
 import type { PrismaClient } from "@workspace/db/types";
 import { resolveOrganizationPlan } from "./resolve-organization-plan";
@@ -20,8 +21,11 @@ export async function checkVideoQuota(
   prisma: PrismaClient,
   { excludeVideoId }: { excludeVideoId?: string } = {},
 ): Promise<VideoQuotaResult> {
-  // A self-hosted instance stores on its own disk: no video quota at all.
-  if (!isCloud()) {
+  // A local disk belongs to the operator, who pays for it whatever they store:
+  // no video quota at all. A bucket (R2, S3) is metered like the cloud, whether
+  // or not the deployment is self-hosted, because the storage is billed
+  // wherever it sits.
+  if (!isCloud() && getStorageProvider() === "local") {
     return { allowed: true };
   }
 
