@@ -23,10 +23,9 @@ export default async function IntegrationsPage({
 
   // The App slug is a runtime value, so the App can be created or renamed
   // without rebuilding the image. The build argument stays the fallback.
-  const githubAppSlug =
-    process.env.GITHUB_APP_SLUG ??
-    process.env.NEXT_PUBLIC_GITHUB_APP_NAME ??
-    "";
+  const runtimeSlug = process.env.GITHUB_APP_SLUG ?? "";
+  const buildSlug = process.env.NEXT_PUBLIC_GITHUB_APP_NAME ?? "";
+  const githubAppSlug = runtimeSlug === "" ? buildSlug : runtimeSlug;
 
   return (
     <DashboardPageContent breadcrumbs={[{ label: "Integrations" }]}>
