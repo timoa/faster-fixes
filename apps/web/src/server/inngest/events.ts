@@ -12,6 +12,9 @@ export const feedbackCreatedEvent = eventType("feedback/created", {
     feedbackId: z.string(),
     // Set when the Widget declared at creation that a Recording upload follows.
     recordingFollows: z.literal(true).optional(),
+    // Set when the Feedback was created with its narrated Recording, already
+    // stored: nothing follows.
+    narratedRecording: z.literal(true).optional(),
   }),
 });
 
@@ -19,6 +22,22 @@ export const feedbackCreatedEvent = eventType("feedback/created", {
 // so a function holding back an Issue or an announcement can go on.
 export const feedbackRecordingAttachedEvent = eventType(
   "feedback/recording-attached",
+  { schema: z.object({ feedbackId: z.string() }) },
+);
+
+// Emitted once when a narrated Recording's transcript leaves `pending`, for
+// ready, empty and unavailable alike, so a function holding back an Issue or
+// an announcement can go on.
+export const feedbackTranscriptSettledEvent = eventType(
+  "feedback/transcript-settled",
+  { schema: z.object({ feedbackId: z.string() }) },
+);
+
+// Emitted when a Member asks for a new try on an unavailable transcript, or
+// for a first one on a narrated Recording received before the instance
+// transcribed. Starts the same job as a new narrated Recording.
+export const feedbackTranscriptRequestedEvent = eventType(
+  "feedback/transcript-requested",
   { schema: z.object({ feedbackId: z.string() }) },
 );
 
@@ -36,11 +55,22 @@ export const feedbackStatusChangedEvent = eventType("feedback/status-changed", {
   schema: z.object({
     feedbackId: z.string(),
     newStatus: FeedbackStatusEnum,
+    // Always set by the Status choke point. Optional because an event already
+    // in flight at release has none, and the schema runs before every handler.
+    previousStatus: FeedbackStatusEnum.optional(),
     // Set when a Tracker webhook drove the change, so that Tracker is not echoed back.
     origin: z.enum(["github", "linear", "jira", "trello"]).optional(),
     actor: z.enum(["user", "agent", "tracker"]),
   }),
 });
+
+// Emitted by the upload route when an accepted narrated Recording brings the
+// Organization's count to its Plan's limit, on the cloud only. The handler
+// asks the allowance again before telling the owners.
+export const narratedRecordingLimitReachedEvent = eventType(
+  "subscription/narrated-recording-limit-reached",
+  { schema: z.object({ organizationId: z.string() }) },
+);
 
 export const userEmailVerifiedEvent = eventType("user/email-verified", {
   schema: z.object({ userId: z.string() }),
@@ -114,6 +144,31 @@ export const trelloCardCreateRequestedEvent = eventType(
 export const jiraWebhooksRefreshRequestedEvent = eventType(
   "jira/webhooks.refresh-requested",
   { schema: z.object({ installationId: z.string() }) },
+);
+
+// Starts one Delivery of a Webhook event to one Webhook endpoint. Internal: the
+// name is never exposed and is distinct from the public Webhook event types.
+// The handler reads everything else from the Delivery row. The endpoint id
+// travels with it because a concurrency key is read on the triggering event.
+export const webhookDeliveryRequestedEvent = eventType(
+  "webhook/delivery.requested",
+  { schema: z.object({ deliveryId: z.string(), endpointId: z.string() }) },
+);
+
+// Asks for the "first failed Delivery" email to the owners and admins of the
+// endpoint's Organization: a Delivery to it failed its eighth Attempt, the
+// first since its last success. The handler reads the endpoint again.
+export const webhookEndpointDeliveryFailedEvent = eventType(
+  "webhook/endpoint.delivery-failed",
+  { schema: z.object({ endpointId: z.string() }) },
+);
+
+// Asks for the "endpoint Disabled" email to the owners and admins of the
+// endpoint's Organization, once Faster Fixes disabled it after 5 days of
+// failed Attempts. The handler checks it is still Disabled by Faster Fixes.
+export const webhookEndpointDisabledEvent = eventType(
+  "webhook/endpoint.disabled",
+  { schema: z.object({ endpointId: z.string() }) },
 );
 
 type AnyEventType = EventType<

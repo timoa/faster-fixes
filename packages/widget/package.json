@@ -1,6 +1,6 @@
 {
   "name": "@fasterfixes/widget",
-  "version": "1.5.0",
+  "version": "1.6.1",
   "description": "The FasterFixes feedback widget for any website, with no framework required. Reviewers annotate elements and submit visual feedback.",
   "type": "module",
   "license": "MIT",
@@ -90,6 +90,7 @@
     "@workspace/eslint-config": "workspace:*",
     "@workspace/typescript-config": "workspace:*",
     "eslint": "^9.39.1",
+    "fake-indexeddb": "^6.2.8",
     "tsdown": "^0.21.4",
     "typescript": "^5.9.3",
     "vite": "^8.3.0",

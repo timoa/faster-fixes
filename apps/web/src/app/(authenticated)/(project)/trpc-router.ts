@@ -20,6 +20,8 @@ import { ListReviewersSchema } from "./reviewers/_services/list-reviewers.schema
 import { restoreReviewer } from "./reviewers/_services/restore-reviewer";
 import { RestoreReviewerSchema } from "./reviewers/_services/restore-reviewer.schema";
 import { revokeReviewer } from "./reviewers/_services/revoke-reviewer";
+import { regenerateReviewerToken } from "./reviewers/_services/regenerate-reviewer-token";
+import { RegenerateReviewerTokenSchema } from "./reviewers/_services/regenerate-reviewer-token.schema";
 import { RevokeReviewerSchema } from "./reviewers/_services/revoke-reviewer.schema";
 import { deleteProject } from "./settings/_services/delete-project";
 import { DeleteProjectSchema } from "./settings/_services/delete-project.schema";
@@ -100,6 +102,8 @@ import { CreateLinearIssueForFeedbackSchema } from "./inbox/_services/create-lin
 import { deleteFeedback } from "./inbox/_services/delete-feedback";
 import { DeleteFeedbackSchema } from "./inbox/_services/delete-feedback.schema";
 import { deleteFeedbackRecording } from "./inbox/_services/delete-feedback-recording";
+import { requestFeedbackTranscript } from "./inbox/_services/request-feedback-transcript";
+import { RequestFeedbackTranscriptSchema } from "./inbox/_services/request-feedback-transcript.schema";
 import { DeleteFeedbackRecordingSchema } from "./inbox/_services/delete-feedback-recording.schema";
 import { deleteFeedbacks } from "./inbox/_services/delete-feedbacks";
 import { DeleteFeedbacksSchema } from "./inbox/_services/delete-feedbacks.schema";
@@ -203,6 +207,14 @@ export const projectsRouter = router({
       .input(RevokeReviewerSchema)
       .mutation(({ input, ctx }) =>
         revokeReviewer({
+          reviewerId: input.reviewerId,
+          userId: ctx.session.user.id,
+        }),
+      ),
+    regenerateToken: protectedProcedure
+      .input(RegenerateReviewerTokenSchema)
+      .mutation(({ input, ctx }) =>
+        regenerateReviewerToken({
           reviewerId: input.reviewerId,
           userId: ctx.session.user.id,
         }),
@@ -426,6 +438,14 @@ export const projectsRouter = router({
       .input(DeleteFeedbackRecordingSchema)
       .mutation(({ input, ctx }) =>
         deleteFeedbackRecording({
+          feedbackId: input.feedbackId,
+          userId: ctx.session.user.id,
+        }),
+      ),
+    requestTranscript: protectedProcedure
+      .input(RequestFeedbackTranscriptSchema)
+      .mutation(({ input, ctx }) =>
+        requestFeedbackTranscript({
           feedbackId: input.feedbackId,
           userId: ctx.session.user.id,
         }),

@@ -14,6 +14,8 @@ import { refreshJiraInstallationWebhooks } from "@/app/_domains/integration/_ser
 import { refreshJiraWebhooks } from "@/app/_domains/integration/_services/jira/refresh-jira-webhooks.inngest";
 import { scanTestimonialRequests } from "@/app/_domains/testimonial/_services/scan-testimonial-requests.inngest";
 import { sendTestimonialRequestSequence } from "@/app/_domains/testimonial/_services/send-testimonial-request-sequence.inngest";
+import { processNarratedRecording } from "@/app/_domains/feedback/_services/process-narrated-recording.inngest";
+import { notifyNarratedRecordingLimitReached } from "@/app/_domains/subscription/_services/notify-narrated-recording-limit-reached.inngest";
 import { reapAbandonedVideoUploads } from "@/app/_domains/video/_services/reap-abandoned-video-uploads.inngest";
 import { sendWelcomeEmail } from "@/app/_domains/user/_services/send-welcome-email.inngest";
 import { syncFeedbackStatusToGitHub } from "@/app/_domains/integration/_services/github/sync-feedback-status-to-github.inngest";
@@ -25,6 +27,12 @@ import { syncGitHubIssueStatus } from "@/app/_domains/integration/_services/gith
 import { syncJiraIssueStatus } from "@/app/_domains/integration/_services/jira/sync-jira-issue-status.inngest";
 import { syncLinearIssueStatus } from "@/app/_domains/integration/_services/linear/sync-linear-issue-status.inngest";
 import { updateSlackFeedbackMessage } from "@/app/_domains/integration/_services/slack/update-slack-feedback-message.inngest";
+import { publishFeedbackCreated } from "@/app/_domains/webhooks/_services/publish-feedback-created.inngest";
+import { publishFeedbackStatusChanged } from "@/app/_domains/webhooks/_services/publish-feedback-status-changed.inngest";
+import { deliverWebhookDelivery } from "@/app/_domains/webhooks/_services/deliver-webhook-delivery.inngest";
+import { purgeExpiredWebhookDeliveries } from "@/app/_domains/webhooks/_services/purge-expired-webhook-deliveries.inngest";
+import { notifyWebhookEndpointDeliveryFailed } from "@/app/_domains/webhooks/_services/notify-webhook-endpoint-delivery-failed.inngest";
+import { notifyWebhookEndpointDisabled } from "@/app/_domains/webhooks/_services/notify-webhook-endpoint-disabled.inngest";
 import { serve } from "inngest/next";
 
 // Required by v4 checkpointing: client maxRuntime ("50s") must sit below this.
@@ -59,5 +67,13 @@ export const { GET, POST, PUT } = serve({
     notifySlackFeedbackCreated,
     updateSlackFeedbackMessage,
     reapAbandonedVideoUploads,
+    processNarratedRecording,
+    notifyNarratedRecordingLimitReached,
+    publishFeedbackCreated,
+    publishFeedbackStatusChanged,
+    deliverWebhookDelivery,
+    purgeExpiredWebhookDeliveries,
+    notifyWebhookEndpointDeliveryFailed,
+    notifyWebhookEndpointDisabled,
   ],
 });

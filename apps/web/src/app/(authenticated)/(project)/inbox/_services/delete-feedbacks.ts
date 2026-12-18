@@ -1,4 +1,5 @@
 import { ForbiddenError, NotFoundError } from "@/server/errors/domain-errors";
+import { deleteWebhookEventSnapshots } from "@/app/_domains/webhooks/_services/delete-webhook-event-snapshots";
 import { deleteAssets } from "@/server/storage/delete-assets";
 import { prisma } from "@workspace/db";
 import type { DeleteFeedbacksInput } from "./delete-feedbacks.schema";
@@ -6,6 +7,7 @@ import type { DeleteFeedbacksInput } from "./delete-feedbacks.schema";
 export async function deleteFeedbacks(
   { projectId, feedbackIds, userId }: DeleteFeedbacksInput & { userId: string },
   db: typeof prisma = prisma,
+  deleteSnapshots: typeof deleteWebhookEventSnapshots = deleteWebhookEventSnapshots,
 ) {
   const project = await db.project.findUnique({
     where: { id: projectId },
@@ -34,28 +36,47 @@ export async function deleteFeedbacks(
 
   const candidates = await db.feedback.findMany({
     where,
-    select: { screenshotId: true, recordingId: true },
+    select: {
+      id: true,
+      screenshotId: true,
+      recordingId: true,
+      audioSegments: { select: { assetId: true } },
+      joinedAudioId: true,
+    },
   });
 
   if (candidates.length === 0) {
     return { deleted: 0, requested };
   }
 
-  const { count: deleted } = await db.feedback.deleteMany({ where });
+  const { count: deleted } = await db.$transaction(async (tx) => {
+    await deleteSnapshots(
+      { feedbackIds: candidates.map((feedback) => feedback.id) },
+      { db: tx },
+    );
+    return tx.feedback.deleteMany({ where });
+  });
 
   const assetIds = candidates
-    .flatMap((f) => [f.screenshotId, f.recordingId])
+    .flatMap((f) => [
+      f.screenshotId,
+      f.recordingId,
+      ...f.audioSegments.map((segment) => segment.assetId),
+      f.joinedAudioId,
+    ])
     .filter((id): id is string => id !== null);
 
   if (assetIds.length > 0) {
     // A row restored between the read and the delete still references its
-    // screenshot and Recording, so only the Assets no Feedback points to
-    // anymore are freed.
+    // screenshot, Recording, audio segments and joined audio, so only the
+    // Assets no Feedback points to anymore are freed.
     const orphaned = await db.asset.findMany({
       where: {
         id: { in: assetIds },
         feedbackScreenshots: { none: {} },
         feedbackRecordings: { none: {} },
+        feedbackAudio: { none: {} },
+        feedbackJoinedAudio: { none: {} },
       },
       select: { id: true },
     });

@@ -7,7 +7,6 @@ import { Button } from "@workspace/ui/components/button";
 import { GithubIcon } from "@workspace/ui/components/icons/github-icon";
 import { JiraIcon } from "@workspace/ui/components/icons/jira-icon";
 import { LinearIcon } from "@workspace/ui/components/icons/linear-icon";
-import { McpIcon } from "@workspace/ui/components/icons/mcp-icon";
 import { SlackIcon } from "@workspace/ui/components/icons/slack-icon";
 import { TrelloIcon } from "@workspace/ui/components/icons/trello-icon";
 import {
@@ -19,6 +18,7 @@ import {
   NavigationMenuTrigger,
 } from "@workspace/ui/components/navigation-menu";
 import { cn } from "@workspace/ui/lib/utils";
+import { Webhook } from "lucide-react";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { GitHubStarsHeaderLink } from "../_features/github-stars/github-stars-header-link.client";
@@ -77,10 +77,10 @@ const integrationLinks = [
     icon: <SlackIcon colored className="size-4 shrink-0" />,
   },
   {
-    href: "/integrations/mcp",
-    label: "MCP server",
-    description: "Fetch, fix, and resolve feedback from your coding agent.",
-    icon: <McpIcon className="size-4 shrink-0" />,
+    href: "/docs/webhooks/overview",
+    label: "Webhooks",
+    description: "Get a signed POST on your server when feedback changes.",
+    icon: <Webhook className="size-4 shrink-0" />,
   },
 ] satisfies {
   href: string;
@@ -109,6 +109,11 @@ export async function Header() {
                     links: featureLinks.map((feature) => ({
                       href: feature.href,
                       label: feature.navLabel ?? feature.title,
+                      icon: (
+                        <feature.icon
+                          className={cn("size-4", feature.iconClassName)}
+                        />
+                      ),
                     })),
                   },
                   { title: "Integrations", links: integrationLinks },
@@ -184,13 +189,24 @@ export async function Header() {
                         <li key={feature.slug}>
                           <Link
                             href={feature.href}
-                            className="flex flex-col gap-1 rounded-sm p-2 transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            className="flex flex-row items-start gap-3 rounded-sm p-2 transition-colors outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
                           >
-                            <span className="text-sm font-medium">
-                              {feature.navLabel ?? feature.title}
+                            <span
+                              className={cn(
+                                "flex size-7 shrink-0 items-center justify-center rounded-md",
+                                feature.iconTileClassName,
+                                feature.iconClassName,
+                              )}
+                            >
+                              <feature.icon className="size-4" />
                             </span>
-                            <span className="line-clamp-2 text-xs leading-snug text-muted-foreground">
-                              {feature.summary}
+                            <span className="flex flex-col gap-1">
+                              <span className="text-sm font-medium">
+                                {feature.navLabel ?? feature.title}
+                              </span>
+                              <span className="line-clamp-2 text-xs leading-snug text-muted-foreground">
+                                {feature.summary}
+                              </span>
                             </span>
                           </Link>
                         </li>

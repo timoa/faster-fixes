@@ -128,6 +128,7 @@ describe("the schema rules wiring", () => {
     expect(options.allowImportPatterns).toEqual([
       "^@/app/_domains/feedback$",
       "/_domains/project/_helpers/normalize-domain$",
+      "/_domains/webhooks/_helpers/(webhook-event-type|webhook-limits)$",
       "^@/app/_domains/subscription$",
     ]);
   });
@@ -170,6 +171,14 @@ describe("the schema rules wiring", () => {
       [
         "src/app/_domains/project/_services/domain.schema.ts",
         "../_helpers/normalize-domain",
+      ],
+      [
+        "src/app/_domains/webhooks/_services/create-webhook-endpoint.schema.ts",
+        "../_helpers/webhook-event-type",
+      ],
+      [
+        "src/app/_domains/webhooks/_services/create-webhook-endpoint.schema.ts",
+        "../_helpers/webhook-limits",
       ],
       [
         "src/app/admin/users/_services/create-subscription.schema.ts",
@@ -1191,10 +1200,10 @@ describe("no-raw-tailwind-colors", () => {
     "src/app/(public)/(home)/_features/how-it-works/flow-animations.tsx",
     "src/app/(public)/(home)/_features/before-after-section.tsx",
     "src/app/(public)/(home)/_features/problem/problem-chat-animation.client.tsx",
-    "src/app/(public)/(home)/_features/video-review/video-review-animation.tsx",
     "src/app/(public)/(home)/_features/context/context-illustrations.tsx",
     "src/app/(public)/features/website-annotation/_components/illustrations/report-anatomy-illustration.tsx",
     "src/app/(public)/features/actionable-bug-reports/_components/illustrations/issue-and-slack-illustration.tsx",
+    "src/app/(public)/features/narrated-recording/_components/illustrations/narrated-hero-animation.tsx",
     "src/app/(public)/features/_components/typed-never-captured-animation.tsx",
   ];
 

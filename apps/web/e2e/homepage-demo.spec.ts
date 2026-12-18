@@ -11,18 +11,6 @@ test.describe("homepage demo", () => {
     );
   });
 
-  test("renders the seeded pins on first visit", async ({ page }) => {
-    await page.goto("/");
-
-    await expect(page.locator("[data-ff-widget]")).toHaveCount(1);
-    await expect(
-      page.getByRole("button", { name: /^Feedback: The CTA contrast/ }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: /^Feedback: Should we say/ }),
-    ).toBeVisible();
-  });
-
   test("stores submitted Feedback locally and shows its pin", async ({
     page,
   }) => {

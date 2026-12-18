@@ -1,5 +1,17 @@
 # @fasterfixes/mcp
 
+## 0.3.1
+
+### Patch Changes
+
+- [#713](https://github.com/manucoffin/faster-fixes/pull/713) [`8ebabee`](https://github.com/manucoffin/faster-fixes/commit/8ebabee60a001c7f585656eb3f7440d6f56dff43) Thanks [@manucoffin](https://github.com/manucoffin)! - The README calls the credential an API token, the name the dashboard and docs now use, and says where to create it: Integrations → API tokens → Create token. Existing tokens and `FASTER_FIXES_TOKEN` configurations keep working unchanged. No code change.
+
+## 0.3.0
+
+### Minor Changes
+
+- [#627](https://github.com/manucoffin/faster-fixes/pull/627) [`cfe57cd`](https://github.com/manucoffin/faster-fixes/commit/cfe57cd31cbd725363e132991ed929724f539686) Thanks [@manucoffin](https://github.com/manucoffin)! - `get_feedback` and `list_feedbacks` describe the narrated Recording, where the Reviewer spoke while browsing. `list_feedbacks` lists it with the first sentence said and no console or network logs; `get_feedback` returns its Timeline with each sentence of the transcript at its instant, and the whole transcript under "What's wrong" after the note. When the transcript is still pending, the document says so: call `get_feedback` again a minute later. `FeedbackRecordingJson` gains `form` and `transcript`, with the new `RecordingForm`, `RecordingTranscriptJson` and `TranscriptSentenceJson` types. `ListFeedbacksJsonResponse` lists `ListedFeedbackJson` items, which carry a `recording` summary typed `FeedbackRecordingSummaryJson`. The Diagnostic Trail gains `count` on a console entry and `leftOut`, matching what the agent API returns.
+
 ## 0.2.0
 
 ### Minor Changes

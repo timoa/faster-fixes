@@ -42,7 +42,7 @@ export type CompetitorPricing = {
 
 export const COMPETITOR_PRICES = {
   bugherd: {
-    verifiedOn: null,
+    verifiedOn: "2026-12-02",
     yearlySavesUpToMonths: 2,
     plans: {
       standard: {
@@ -52,13 +52,25 @@ export const COMPETITOR_PRICES = {
         currency: "USD",
         seats: 5,
       },
-      studio: { name: "Studio", amount: 80, currency: "USD", seats: 10 },
-      premium: { name: "Premium", amount: 150, currency: "USD", seats: 25 },
+      studio: {
+        name: "Studio",
+        amount: 80,
+        billedYearlyAmount: 67,
+        currency: "USD",
+        seats: 10,
+      },
+      premium: {
+        name: "Premium",
+        amount: 150,
+        billedYearlyAmount: 125,
+        currency: "USD",
+        seats: 25,
+      },
     },
     otherPrices: { extraSeat: { amount: 8, currency: "USD" } },
   },
   markerIo: {
-    verifiedOn: null,
+    verifiedOn: "2026-12-02",
     plans: {
       starter: {
         name: "Starter",
@@ -118,7 +130,7 @@ export const COMPETITOR_PRICES = {
     },
   },
   userback: {
-    verifiedOn: null,
+    verifiedOn: "2026-12-02",
     plans: {
       team: {
         name: "Team",
@@ -138,6 +150,7 @@ export const COMPETITOR_PRICES = {
       businessPlus: {
         name: "Business Plus",
         amount: 199,
+        billedYearlyAmount: 159,
         currency: "USD",
         seats: 25,
         projects: 50,
@@ -149,7 +162,7 @@ export const COMPETITOR_PRICES = {
     },
   },
   atarim: {
-    verifiedOn: null,
+    verifiedOn: "2026-12-02",
     plans: {
       pro: {
         name: "Pro",
@@ -165,8 +178,10 @@ export const COMPETITOR_PRICES = {
     },
   },
   gleap: {
-    verifiedOn: "2026-11-24",
+    verifiedOn: "2026-12-10",
     yearlySavesUpToMonths: 2,
+    // Growth and its per-seat add-on left the price list in December 2026:
+    // Team replaced Growth with unlimited seats.
     plans: {
       hobby: {
         name: "Hobby",
@@ -176,12 +191,12 @@ export const COMPETITOR_PRICES = {
         seats: 1,
         projects: 1,
       },
-      growth: {
-        name: "Growth",
-        amount: 119,
-        billedYearlyAmount: 99,
+      team: {
+        name: "Team",
+        amount: 179,
+        billedYearlyAmount: 149,
         currency: "USD",
-        seats: 4,
+        seats: Infinity,
         projects: Infinity,
       },
       pro: {
@@ -202,30 +217,93 @@ export const COMPETITOR_PRICES = {
       },
     },
     otherPrices: {
-      extraSeat: { amount: 25, currency: "USD" },
-      extraSeatPerYear: { amount: 250, currency: "USD" },
       aiConversation: { amount: 0.05, currency: "USD" },
+      trialAiCredit: { amount: 50, currency: "USD" },
     },
   },
   ruttl: {
-    verifiedOn: null,
+    verifiedOn: "2026-12-02",
     plans: {
       pro: { name: "Pro", amount: 18, currency: "USD", perSeat: true },
     },
   },
   markupIo: {
-    verifiedOn: null,
+    verifiedOn: "2026-12-02",
     plans: {
       pro: { name: "Pro", amount: 79, currency: "USD" },
       business: { name: "Business", amount: 499, currency: "USD" },
     },
-    // Pro before the January 2025 price rise.
-    otherPrices: { proBefore2025: { amount: 29, currency: "USD" } },
+    // Pro before the January 2025 price rise: carried over from earlier copy,
+    // not on the vendor's site any more, so it is the one figure not re-checked.
+    otherPrices: {
+      proBefore2025: { amount: 29, currency: "USD" },
+      // Each MarkUp over the plan allowance, sold in batches of 10.
+      extraMarkUp: { amount: 4, currency: "USD" },
+    },
   },
   feedbucket: {
-    verifiedOn: null,
+    verifiedOn: "2026-12-02",
     plans: {
-      entry: { amount: 29, currency: "USD" },
+      pro: { name: "Pro", amount: 49, currency: "USD", seats: 2 },
+      business: { name: "Business", amount: 89, currency: "USD", seats: 25 },
+    },
+  },
+  pastel: {
+    verifiedOn: "2026-12-02",
+    plans: {
+      free: { name: "Free", amount: 0, currency: "USD", seats: 1 },
+      pro: {
+        name: "Pro",
+        amount: 35,
+        billedYearlyAmount: 29,
+        currency: "USD",
+        seats: 2,
+      },
+      team: {
+        name: "Team",
+        amount: 119,
+        billedYearlyAmount: 99,
+        currency: "USD",
+        seats: 5,
+      },
+    },
+    otherPrices: { extraSeat: { amount: 24, currency: "USD" } },
+  },
+  jam: {
+    verifiedOn: "2026-12-10",
+    plans: {
+      free: { name: "Free", amount: 0, currency: "USD" },
+      team: {
+        name: "Team",
+        amount: 14,
+        currency: "USD",
+        perSeat: true,
+        billedYearlyOnly: true,
+      },
+    },
+  },
+  intercom: {
+    verifiedOn: "2026-12-10",
+    plans: {
+      essential: {
+        name: "Essential",
+        amount: 29,
+        currency: "USD",
+        perSeat: true,
+        billedYearlyOnly: true,
+      },
+      advanced: {
+        name: "Advanced",
+        amount: 85,
+        currency: "USD",
+        perSeat: true,
+        billedYearlyOnly: true,
+      },
+    },
+    otherPrices: {
+      // Essential for new customers, shown beside the list price.
+      essentialNewCustomer: { amount: 19, currency: "USD" },
+      finPerOutcome: { amount: 0.99, currency: "USD" },
     },
   },
 } as const satisfies Readonly<Record<string, CompetitorPricing>>;

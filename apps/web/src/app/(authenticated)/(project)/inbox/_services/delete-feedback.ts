@@ -3,6 +3,7 @@ import {
   ForbiddenError,
   NotFoundError,
 } from "@/server/errors/domain-errors";
+import { deleteWebhookEventSnapshots } from "@/app/_domains/webhooks/_services/delete-webhook-event-snapshots";
 import { deleteAsset } from "@/server/storage/delete-asset";
 import { prisma } from "@workspace/db";
 import type { DeleteFeedbackInput } from "./delete-feedback.schema";
@@ -10,10 +11,14 @@ import type { DeleteFeedbackInput } from "./delete-feedback.schema";
 export async function deleteFeedback(
   { feedbackId, userId }: DeleteFeedbackInput & { userId: string },
   db: typeof prisma = prisma,
+  deleteSnapshots: typeof deleteWebhookEventSnapshots = deleteWebhookEventSnapshots,
 ) {
   const feedback = await db.feedback.findUnique({
     where: { id: feedbackId },
-    include: { project: { select: { organizationId: true } } },
+    include: {
+      project: { select: { organizationId: true } },
+      audioSegments: { select: { assetId: true } },
+    },
   });
 
   if (!feedback) {
@@ -36,11 +41,20 @@ export async function deleteFeedback(
     throw new ForbiddenError("Access denied.");
   }
 
-  for (const assetId of [feedback.screenshotId, feedback.recordingId]) {
+  const assetIds = [
+    feedback.screenshotId,
+    feedback.recordingId,
+    ...feedback.audioSegments.map((segment) => segment.assetId),
+    feedback.joinedAudioId,
+  ];
+  for (const assetId of assetIds) {
     if (assetId) await deleteAsset(assetId);
   }
 
-  await db.feedback.delete({ where: { id: feedbackId } });
+  await db.$transaction(async (tx) => {
+    await deleteSnapshots({ feedbackIds: [feedbackId] }, { db: tx });
+    await tx.feedback.delete({ where: { id: feedbackId } });
+  });
 
   return { id: feedbackId };
 }

@@ -1,3 +1,5 @@
+import { formatDurationInMinutes } from "./format-duration-in-minutes";
+
 // The Plan vocabulary of the subscription domain: the Plan names, the
 // Subscription statuses and everything the app knows about a Plan without
 // asking Stripe. The Stripe plan list, which reads price identifiers from the
@@ -54,11 +56,16 @@ export const PLAN_LIMITS = {
     jiraIntegration: false,
     trelloIntegration: false,
     slackIntegration: false,
+    webhooks: false,
     whiteLabel: false,
     videos: 1,
     // Bytes, not countable resources: only the video quota check reads them.
     videoFileSize: 500 * MB,
     videoStorage: 500 * MB,
+    // A total of those that exist on Free, a number per month on the paid
+    // Plans: only the narrated Recording allowance reads them.
+    narratedRecordings: 5,
+    narratedRecordingMaxDurationSeconds: 60,
   },
   [SubscriptionPlanName.Pro]: {
     projects: 5,
@@ -70,10 +77,13 @@ export const PLAN_LIMITS = {
     jiraIntegration: true,
     trelloIntegration: true,
     slackIntegration: true,
+    webhooks: true,
     whiteLabel: true,
     videos: Infinity,
     videoFileSize: 2 * GB,
     videoStorage: 20 * GB,
+    narratedRecordings: 50,
+    narratedRecordingMaxDurationSeconds: 180,
   },
   [SubscriptionPlanName.Agency]: {
     projects: Infinity,
@@ -85,10 +95,13 @@ export const PLAN_LIMITS = {
     jiraIntegration: true,
     trelloIntegration: true,
     slackIntegration: true,
+    webhooks: true,
     whiteLabel: true,
     videos: Infinity,
     videoFileSize: 4 * GB,
     videoStorage: 100 * GB,
+    narratedRecordings: 200,
+    narratedRecordingMaxDurationSeconds: 300,
   },
 } as const;
 
@@ -121,7 +134,27 @@ export const PLAN_DESCRIPTIONS = {
     "For agencies with many concurrent projects and large teams.",
 };
 
-export const PLAN_FEATURES = {
+/** A Plan's narrated Recording line: its count, the window it is counted in, its maximum duration. */
+function narratedRecordingFeature(plan: SubscriptionPlanName) {
+  const limits = PLAN_LIMITS[plan];
+  // Free counts the narrated Recordings that exist, the paid Plans those received in the month.
+  const window = plan === SubscriptionPlanName.Free ? "" : " per month";
+  return {
+    id: "narrated_recordings",
+    label: `${limits.narratedRecordings} narrated recordings${window}, up to ${formatDurationInMinutes(limits.narratedRecordingMaxDurationSeconds)} each`,
+    highlighted: false,
+  };
+}
+
+/** One line of a Plan's feature list; `href` links the line to the page that explains it. */
+export type PlanFeature = {
+  id: string;
+  label: string;
+  highlighted: boolean;
+  href?: `/${string}`;
+};
+
+export const PLAN_FEATURES: Record<SubscriptionPlanName, PlanFeature[]> = {
   [SubscriptionPlanName.Free]: [
     {
       id: "projects",
@@ -153,6 +186,7 @@ export const PLAN_FEATURES = {
       label: "Replay of the last minute before each feedback",
       highlighted: false,
     },
+    narratedRecordingFeature(SubscriptionPlanName.Free),
     {
       id: "dashboard",
       label: "Feedback management dashboard",
@@ -185,6 +219,7 @@ export const PLAN_FEATURES = {
       label: "20 GB of video storage, files up to 2 GB",
       highlighted: false,
     },
+    narratedRecordingFeature(SubscriptionPlanName.Pro),
     {
       id: "github_integration",
       label: "GitHub integration",
@@ -209,6 +244,12 @@ export const PLAN_FEATURES = {
       id: "slack_integration",
       label: "Slack notifications",
       highlighted: false,
+    },
+    {
+      id: "webhooks",
+      label: "Webhooks",
+      highlighted: false,
+      href: "/docs/webhooks/overview",
     },
     {
       id: "white_label",
@@ -247,6 +288,7 @@ export const PLAN_FEATURES = {
       label: "100 GB of video storage, files up to 4 GB",
       highlighted: false,
     },
+    narratedRecordingFeature(SubscriptionPlanName.Agency),
     {
       id: "priority_support",
       label: "Priority email support",

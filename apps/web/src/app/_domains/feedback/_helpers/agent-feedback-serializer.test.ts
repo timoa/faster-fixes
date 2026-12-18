@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   toAgentFeedbackItem,
+  toAgentFeedbackListItem,
   toAgentVideoBlock,
 } from "./agent-feedback-serializer";
 
@@ -59,6 +60,39 @@ function videoRow(overrides: Record<string, unknown> = {}) {
 }
 
 describe("toAgentFeedbackItem", () => {
+  it("answers an empty comment for a narrated Recording with no note, never its label", () => {
+    const item = toAgentFeedbackItem(
+      {
+        ...pageRow,
+        comment: "",
+        selector: null,
+        recordingDurationMs: 108_000,
+      } as Parameters<typeof toAgentFeedbackItem>[0],
+      null,
+    );
+    expect(item.comment).toBe("");
+  });
+
+  it("keeps the note of a narrated Recording that has one", () => {
+    const item = toAgentFeedbackItem(
+      { ...pageRow, comment: "Checkout is slow" },
+      null,
+    );
+    expect(item.comment).toBe("Checkout is slow");
+  });
+
+  it("returns the Diagnostic Trail whole, with its repeat counts and its number left out", () => {
+    const diagnosticTrail = {
+      console: [
+        { level: "warn", message: "Retrying", timestamp: 1, count: 12 },
+      ],
+      network: [],
+      leftOut: { console: 30, network: 12 },
+    };
+    const item = toAgentFeedbackItem({ ...pageRow, diagnosticTrail }, null);
+    expect(item.diagnosticTrail).toEqual(diagnosticTrail);
+  });
+
   it("leaves a page item as the agent API returned it, with null video keys", () => {
     expect(toAgentFeedbackItem(pageRow, SCREENSHOT_URL)).toEqual({
       id: "feedback_1",
@@ -205,5 +239,86 @@ describe("toAgentVideoBlock", () => {
       width: 1920,
       height: 1080,
     });
+  });
+});
+
+describe("toAgentFeedbackListItem", () => {
+  const noRecording = {
+    recordingId: null,
+    recordingDurationMs: null,
+    recordingFormatVersion: null,
+    recordingSteps: null,
+    recordingStepsVersion: null,
+    recordingForm: null,
+    transcript: null,
+  };
+  const storedRecording = {
+    recordingId: "recording_1",
+    recordingDurationMs: 4_000,
+    recordingFormatVersion: 1,
+  };
+  const trail = { console: [], network: [] };
+
+  it("adds a null recording block to a Feedback with no Recording", () => {
+    expect(
+      toAgentFeedbackListItem({ ...pageRow, ...noRecording }, null),
+    ).toEqual({ ...toAgentFeedbackItem(pageRow, null), recording: null });
+  });
+
+  it("keeps the Trail and no first sentence for an automatic Recording", () => {
+    const item = toAgentFeedbackListItem(
+      {
+        ...pageRow,
+        ...noRecording,
+        ...storedRecording,
+        diagnosticTrail: trail,
+        recordingForm: "automatic",
+      },
+      null,
+    );
+    expect(item.diagnosticTrail).toEqual(trail);
+    expect(item.recording).toEqual({
+      durationMs: 4_000,
+      stepCount: null,
+      form: "automatic",
+      firstSentence: null,
+    });
+  });
+
+  it("drops the Trail and carries the ready first sentence of a narrated Recording", () => {
+    const item = toAgentFeedbackListItem(
+      {
+        ...pageRow,
+        ...noRecording,
+        ...storedRecording,
+        diagnosticTrail: trail,
+        recordingForm: "narrated",
+        transcript: { state: "ready", firstSentence: "The menu overlaps." },
+      },
+      null,
+    );
+    expect(item.diagnosticTrail).toBeNull();
+    expect(item.recording?.form).toBe("narrated");
+    expect(item.recording?.firstSentence).toBe("The menu overlaps.");
+  });
+
+  it("drops the Trail of a narrated Recording already removed", () => {
+    const item = toAgentFeedbackListItem(
+      {
+        ...pageRow,
+        ...noRecording,
+        diagnosticTrail: trail,
+        recordingForm: "narrated",
+      },
+      null,
+    );
+    expect(item.diagnosticTrail).toBeNull();
+    expect(item.recording).toBeNull();
+  });
+
+  it("holds no field of the Markdown rendering", () => {
+    const item = toAgentFeedbackListItem({ ...pageRow, ...noRecording }, null);
+    expect(item).not.toHaveProperty("videoTitle");
+    expect(item).not.toHaveProperty("narratedRecordingRemoved");
   });
 });

@@ -1,9 +1,9 @@
-import type { FeedbackStatus } from "@/app/_domains/feedback";
 import {
-  toAgentFeedbackItem,
-  toAgentVideoBlock,
-} from "@/app/_domains/feedback/_helpers/agent-feedback-serializer";
-import { summarizeFeedbackRecording } from "@/app/_domains/feedback/_helpers/read-cached-recording-steps";
+  FEEDBACK_TITLE_TRANSCRIPT_SELECT,
+  type FeedbackStatus,
+  toAgentFeedbackListItem,
+} from "@/app/_domains/feedback";
+import { toAgentVideoBlock } from "@/app/_domains/feedback/_helpers/agent-feedback-serializer";
 import { NotFoundError } from "@/server/errors/domain-errors";
 import { getSignedAssetUrl } from "@/server/storage/get-signed-asset-url";
 import { prisma } from "@workspace/db";
@@ -67,19 +67,25 @@ export async function listFeedbacks(
       reviewer: { select: { name: true } },
       video: { select: { title: true } },
       screenshot: { select: { key: true, provider: true, bucket: true } },
+      transcript: { select: FEEDBACK_TITLE_TRANSCRIPT_SELECT },
     },
   });
 
   const items = await Promise.all(
-    feedbacks.map(async (f) => ({
-      ...toAgentFeedbackItem(
+    feedbacks.map(async (f) => {
+      const item = toAgentFeedbackListItem(
         f,
         f.screenshot ? await getSignedAssetUrl(f.screenshot) : null,
-      ),
-      recording: summarizeFeedbackRecording(f),
-      // Not part of the JSON item: the Markdown rendering names the Video.
-      videoTitle: f.video?.title ?? null,
-    })),
+      );
+      return {
+        ...item,
+        // Not part of the JSON item: the Markdown rendering names the Video
+        // and says a narrated Recording was removed.
+        videoTitle: f.video?.title ?? null,
+        narratedRecordingRemoved:
+          f.recordingForm === "narrated" && item.recording === null,
+      };
+    }),
   );
 
   // `projectId` travels back so the boundary can name the resolved Project in

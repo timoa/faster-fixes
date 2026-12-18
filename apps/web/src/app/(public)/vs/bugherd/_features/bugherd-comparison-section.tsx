@@ -13,7 +13,12 @@ import {
   VsComparisonTable,
 } from "../../_features/vs-comparison-table";
 import { type VsPoint, VsPointGrid } from "../../_features/vs-point-grid";
+import {
+  NARRATED_RECORDING_NOTE,
+  NARRATED_RECORDING_ROW_LABEL,
+} from "../../_features/vs-narrated-recording";
 import { VsSection } from "../../_features/vs-section";
+import { WHITE_LABEL_CELL } from "../../_features/vs-white-label";
 
 const proPlan = PLAN_LIMITS[SubscriptionPlanName.Pro];
 const proPrice = PLAN_PRICES[SubscriptionPlanName.Pro];
@@ -80,7 +85,7 @@ const rows: VsComparisonRow[] = [
   {
     label: "Stack support",
     cells: [
-      "Any stack · script tag or React package",
+      "Any stack · script tag, or React, Vue, Angular and Svelte packages",
       "Any stack · JS tag or Chrome extension",
     ],
   },
@@ -108,10 +113,13 @@ const rows: VsComparisonRow[] = [
     ],
   },
   {
-    label: "Screen recording",
+    label: NARRATED_RECORDING_ROW_LABEL,
     cells: [
-      { type: "no" },
-      { type: "yes", note: "Up to 1 minute · all plans" },
+      { type: "yes", note: NARRATED_RECORDING_NOTE },
+      {
+        type: "yes",
+        note: "Screen video with voice · up to 1 minute · all plans",
+      },
     ],
   },
   {
@@ -166,17 +174,11 @@ const rows: VsComparisonRow[] = [
   },
   {
     label: "Custom branding",
-    cells: [
-      "Self-host: full · hosted: planned",
-      { type: "yes", note: "Premium plan and above" },
-    ],
+    cells: [WHITE_LABEL_CELL, { type: "yes", note: "Premium plan and above" }],
   },
   {
     label: "SSO",
-    cells: [
-      "Self-host: bring your own",
-      { type: "yes", note: "Custom plan only" },
-    ],
+    cells: [{ type: "no" }, { type: "yes", note: "Custom plan only" }],
   },
 ];
 
